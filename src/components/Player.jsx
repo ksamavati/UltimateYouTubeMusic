@@ -11,13 +11,21 @@ const Player = ({
   onTogglePlayPause
 }) => {
   const playerRef = useRef(null);
-  const iframeRef = useRef(null);
   const [player, setPlayer] = useState(null);
   const [isMuted, setIsMuted] = useState(false);
+  const [apiReady, setApiReady] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
   const currentVideo = playlist.videos[currentVideoIndex];
 
   // Load YouTube iframe API
   useEffect(() => {
+    // Check if API is already loaded
+    if (window.YT && window.YT.Player) {
+      setApiReady(true);
+      return;
+    }
+
+    // Load the API if not already loaded
     if (!window.YT) {
       const tag = document.createElement('script');
       tag.src = 'https://www.youtube.com/iframe_api';
@@ -25,97 +33,127 @@ const Player = ({
       firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
     }
 
+    // Set up the callback for when API is ready
     window.onYouTubeIframeAPIReady = () => {
       console.log('YouTube iframe API ready');
+      setApiReady(true);
+    };
+
+    // Cleanup
+    return () => {
+      if (window.onYouTubeIframeAPIReady) {
+        delete window.onYouTubeIframeAPIReady;
+      }
     };
   }, []);
 
-  // Initialize player when video changes
+  // Initialize player when video changes and API is ready
   useEffect(() => {
-    if (!currentVideo || !window.YT) return;
+    if (!currentVideo || !apiReady) return;
 
     const initializePlayer = () => {
-      if (player) {
+      // Destroy existing player if it exists
+      if (player && typeof player.destroy === 'function') {
         player.destroy();
       }
 
-      const newPlayer = new window.YT.Player(playerRef.current, {
-        height: '360',
-        width: '640',
-        videoId: currentVideo.videoId,
-        playerVars: {
-          autoplay: isPlaying ? 1 : 0,
-          controls: 1,
-          modestbranding: 1,
-          rel: 0,
-          showinfo: 0,
-          iv_load_policy: 3,
-          fs: 1,
-          cc_load_policy: 0,
-          mute: isMuted ? 1 : 0
-        },
-        events: {
-          onReady: (event) => {
-            console.log('Player ready');
-            if (isPlaying) {
-              event.target.playVideo();
-            }
+      try {
+        const newPlayer = new window.YT.Player(playerRef.current, {
+          height: '360',
+          width: '640',
+          videoId: currentVideo.videoId,
+          playerVars: {
+            autoplay: isPlaying ? 1 : 0,
+            controls: 1,
+            modestbranding: 1,
+            rel: 0,
+            showinfo: 0,
+            iv_load_policy: 3,
+            fs: 1,
+            cc_load_policy: 0,
+            mute: isMuted ? 1 : 0
           },
-          onStateChange: (event) => {
-            // Auto-play next video when current one ends
-            if (event.data === window.YT.PlayerState.ENDED) {
-              onPlayNext();
+          events: {
+            onReady: (event) => {
+              console.log('Player ready');
+              setPlayerReady(true);
+              if (isPlaying) {
+                try {
+                  event.target.playVideo();
+                } catch (error) {
+                  console.error('Error playing video:', error);
+                }
+              }
+            },
+            onStateChange: (event) => {
+              // Auto-play next video when current one ends
+              if (event.data === window.YT.PlayerState.ENDED) {
+                onPlayNext();
+              }
+            },
+            onError: (event) => {
+              console.error('YouTube player error:', event.data);
+              setPlayerReady(false);
             }
-          },
-          onError: (event) => {
-            console.error('YouTube player error:', event.data);
           }
-        }
-      });
+        });
 
-      setPlayer(newPlayer);
+        setPlayer(newPlayer);
+        setPlayerReady(false); // Reset until onReady is called
+      } catch (error) {
+        console.error('Error creating YouTube player:', error);
+        setPlayerReady(false);
+      }
     };
 
-    // Wait for API to be ready
-    if (window.YT && window.YT.Player) {
-      initializePlayer();
-    } else {
-      const checkAPI = setInterval(() => {
-        if (window.YT && window.YT.Player) {
-          clearInterval(checkAPI);
-          initializePlayer();
-        }
-      }, 100);
-    }
+    // Small delay to ensure DOM element is ready
+    const timer = setTimeout(initializePlayer, 100);
 
     return () => {
-      if (player) {
+      clearTimeout(timer);
+      if (player && typeof player.destroy === 'function') {
         player.destroy();
       }
     };
-  }, [currentVideo, isPlaying, isMuted]);
+  }, [currentVideo, apiReady, isPlaying, isMuted]);
 
   // Handle play/pause
   useEffect(() => {
-    if (!player) return;
+    if (!player || !playerReady) return;
 
-    if (isPlaying) {
-      player.playVideo();
-    } else {
-      player.pauseVideo();
+    try {
+      if (isPlaying) {
+        if (typeof player.playVideo === 'function') {
+          player.playVideo();
+        }
+      } else {
+        if (typeof player.pauseVideo === 'function') {
+          player.pauseVideo();
+        }
+      }
+    } catch (error) {
+      console.error('Error controlling player:', error);
     }
-  }, [isPlaying, player]);
+  }, [isPlaying, player, playerReady]);
 
   // Handle mute/unmute
   const toggleMute = () => {
-    if (!player) return;
+    if (!player || !playerReady) return;
     
-    if (isMuted) {
-      player.unMute();
-      setIsMuted(false);
-    } else {
-      player.mute();
-      setIsMuted(true);
+    try {
+      if (isMuted) {
+        if (typeof player.unMute === 'function') {
+          player.unMute();
+          setIsMuted(false);
+        }
+      } else {
+        if (typeof player.mute === 'function') {
+          player.mute();
+          setIsMuted(true);
+        }
+      }
+    } catch (error) {
+      console.error('Error toggling mute:', error);
     }
   };
 
@@ -163,31 +201,50 @@ const Player = ({
             }}
           />
           
+          {/* Loading indicator */}
+          {!playerReady && (
+            <div style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              background: 'rgba(0, 0, 0, 0.8)',
+              color: 'white',
+              padding: '12px 20px',
+              borderRadius: '6px',
+              fontSize: '14px'
+            }}>
+              Loading player...
+            </div>
+          )}
+          
           {/* Player Controls Overlay */}
-          <div style={{
-            position: 'absolute',
-            bottom: '10px',
-            right: '10px',
-            display: 'flex',
-            gap: '8px'
-          }}>
-            <button
-              onClick={toggleMute}
-              style={{
-                background: 'rgba(0, 0, 0, 0.7)',
-                border: 'none',
-                color: 'white',
-                padding: '8px',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
-          </div>
+          {playerReady && (
+            <div style={{
+              position: 'absolute',
+              bottom: '10px',
+              right: '10px',
+              display: 'flex',
+              gap: '8px'
+            }}>
+              <button
+                onClick={toggleMute}
+                style={{
+                  background: 'rgba(0, 0, 0, 0.7)',
+                  border: 'none',
+                  color: 'white',
+                  padding: '8px',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Video Info */}
@@ -214,6 +271,7 @@ const Player = ({
           <button
             className="play-button"
             onClick={onTogglePlayPause}
+            disabled={!playerReady}
           >
             {isPlaying ? <Pause size={16} /> : <Play size={16} />}
           </button>
