@@ -126,7 +126,8 @@ const PlaylistPanel = ({
   onSelectPlaylist,
   onPlayPlaylist,
   onRemoveVideo,
-  onAddVideo
+  onAddVideo,
+  children // This will be the mini player
 }) => {
   const [newPlaylistName, setNewPlaylistName] = useState('');
 
@@ -192,6 +193,11 @@ const PlaylistPanel = ({
             />
           ))
         )}
+      </div>
+
+      {/* Mini Player Area */}
+      <div className="mini-player-area">
+        {children}
       </div>
     </div>
   );

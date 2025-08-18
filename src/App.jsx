@@ -218,7 +218,19 @@ function App() {
           onPlayPlaylist={playPlaylist}
           onRemoveVideo={removeVideoFromPlaylist}
           onAddVideo={addVideoToPlaylist}
-        />
+        >
+          {selectedPlaylist && (
+            <Player
+              playlist={selectedPlaylist}
+              currentVideoIndex={currentVideoIndex}
+              isPlaying={isPlaying}
+              onPlayNext={playNextVideo}
+              onPlayPrevious={playPreviousVideo}
+              onStop={() => setIsPlaying(false)}
+              onTogglePlayPause={togglePlayPause}
+            />
+          )}
+        </PlaylistPanel>
         
         <div className="main-content">
           <SearchBox
@@ -241,18 +253,6 @@ function App() {
               />
             )}
           </div>
-          
-          {selectedPlaylist && (
-            <Player
-              playlist={selectedPlaylist}
-              currentVideoIndex={currentVideoIndex}
-              isPlaying={isPlaying}
-              onPlayNext={playNextVideo}
-              onPlayPrevious={playPreviousVideo}
-              onStop={() => setIsPlaying(false)}
-              onTogglePlayPause={togglePlayPause}
-            />
-          )}
         </div>
       </div>
     </DndContext>
