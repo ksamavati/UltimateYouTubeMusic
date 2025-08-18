@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { DndContext, DragEndEvent } from '@dnd-kit/core';
 import PlaylistPanel from './components/PlaylistPanel';
 import SearchBox from './components/SearchBox';
 import VideoGrid from './components/VideoGrid';
@@ -66,7 +67,24 @@ function App() {
     }));
   };
 
-
+  // Handle drag end event
+  const handleDragEnd = (event) => {
+    const { active, over } = event;
+    
+    if (!over) return;
+    
+    // Check if we're dropping a video onto a playlist
+    if (active.id.startsWith('video-') && over.id.startsWith('playlist-')) {
+      const videoId = active.id.replace('video-', '');
+      const playlistId = over.id.replace('playlist-', '');
+      
+      // Find the video in search results
+      const video = searchResults.find(v => v.id === videoId);
+      if (video) {
+        addVideoToPlaylist(playlistId, video);
+      }
+    }
+  };
 
   const playPlaylist = (playlistId) => {
     const playlist = playlists.find(p => p.id === playlistId);
@@ -189,41 +207,43 @@ function App() {
   };
 
   return (
-    <div className="app">
-      <ApiStatus />
-      <PlaylistPanel
-        playlists={playlists}
-        selectedPlaylist={selectedPlaylist}
-        onCreatePlaylist={createPlaylist}
-        onSelectPlaylist={setSelectedPlaylist}
-        onPlayPlaylist={playPlaylist}
-        onRemoveVideo={removeVideoFromPlaylist}
-      />
-      
-      <div className="main-content">
-        <SearchBox
-          searchQuery={searchQuery}
-          onSearchQueryChange={setSearchQuery}
-          onSearch={handleSearchVideos}
-          isLoading={isLoading}
+    <DndContext onDragEnd={handleDragEnd}>
+      <div className="app">
+        <ApiStatus />
+        <PlaylistPanel
+          playlists={playlists}
+          selectedPlaylist={selectedPlaylist}
+          onCreatePlaylist={createPlaylist}
+          onSelectPlaylist={setSelectedPlaylist}
+          onPlayPlaylist={playPlaylist}
+          onRemoveVideo={removeVideoFromPlaylist}
+          onAddVideo={addVideoToPlaylist}
         />
         
-        <div className="search-results">
-          {error && <div className="error">{error}</div>}
+        <div className="main-content">
+          <SearchBox
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            onSearch={handleSearchVideos}
+            isLoading={isLoading}
+          />
           
-          {isLoading ? (
-            <div className="loading">Searching for videos...</div>
-          ) : (
-            <VideoGrid
-              videos={searchResults}
-              playlists={playlists}
-              onAddToPlaylist={addVideoToPlaylist}
-            />
-          )}
-        </div>
-        
-        {selectedPlaylist && (
-                      <Player
+          <div className="search-results">
+            {error && <div className="error">{error}</div>}
+            
+            {isLoading ? (
+              <div className="loading">Searching for videos...</div>
+            ) : (
+              <VideoGrid
+                videos={searchResults}
+                playlists={playlists}
+                onAddToPlaylist={addVideoToPlaylist}
+              />
+            )}
+          </div>
+          
+          {selectedPlaylist && (
+            <Player
               playlist={selectedPlaylist}
               currentVideoIndex={currentVideoIndex}
               isPlaying={isPlaying}
@@ -232,9 +252,10 @@ function App() {
               onStop={() => setIsPlaying(false)}
               onTogglePlayPause={togglePlayPause}
             />
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </DndContext>
   );
 }
 

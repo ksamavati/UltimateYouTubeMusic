@@ -10,10 +10,13 @@
     "start": "vite"
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "axios": "^1.6.0",
-    "lucide-react": "^0.294.0"
+    "lucide-react": "^0.294.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.37",
@@ -21,7 +24,12 @@
     "@vitejs/plugin-react": "^4.1.1",
     "vite": "^4.5.0"
   },
-  "keywords": ["youtube", "playlist", "music", "organizer"],
+  "keywords": [
+    "youtube",
+    "playlist",
+    "music",
+    "organizer"
+  ],
   "author": "",
   "license": "MIT"
 }
