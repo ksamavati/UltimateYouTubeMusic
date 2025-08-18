@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DndContext, DragEndEvent } from '@dnd-kit/core';
+import { DndContext } from '@dnd-kit/core';
 import PlaylistPanel from './components/PlaylistPanel';
 import SearchBox from './components/SearchBox';
 import VideoGrid from './components/VideoGrid';
