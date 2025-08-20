@@ -7,6 +7,7 @@ A modern web application for organizing YouTube videos into playlists with drag 
 - 🎵 **Create Custom Playlists** - Organize your favorite videos into personalized playlists
 - 🔍 **Video Search** - Search for YouTube videos with a clean, intuitive interface
 - 🎵 **Spotify Integration** - Automatically find song titles and artists for YouTube videos
+- 🎵 **Spotify Playlist Import** - Drag & drop Spotify playlists to convert them to YouTube videos
 - 📋 **Easy Add** - Add videos to playlists using the dropdown menu on each video card
 - 🔐 **YouTube Integration** - Import your existing YouTube playlists automatically
 - 📱 **Responsive Design** - Works seamlessly on desktop and mobile devices
@@ -90,6 +91,7 @@ npm run dev
 
 ## How the Spotify Integration Works
 
+### Song Title Detection
 When you search for YouTube videos, the app automatically:
 
 1. **Fetches YouTube search results** using the YouTube Data API
@@ -99,6 +101,18 @@ When you search for YouTube videos, the app automatically:
 5. **Falls back gracefully** to original video titles if Spotify search fails
 
 This makes it easy to identify music videos and see the actual song information rather than just video titles.
+
+### Playlist Import
+When you drag & drop a Spotify playlist URL:
+
+1. **Extracts playlist ID** from the Spotify URL
+2. **Fetches all tracks** from the Spotify playlist using the Spotify Web API
+3. **Searches YouTube** for each track using "Song Title - Artist" format
+4. **Creates a new playlist** with the found YouTube videos
+5. **Preserves metadata** from the original Spotify tracks
+6. **Handles errors gracefully** for tracks that can't be found on YouTube
+
+This allows you to quickly convert your Spotify playlists to YouTube video playlists while maintaining all the original track information.
 
 ## How to Use
 
@@ -120,6 +134,17 @@ This makes it easy to identify music videos and see the actual song information 
 1. Click the "Add to playlist..." dropdown on any video card
 2. Select the playlist you want to add the video to
 3. The video will be added to the selected playlist
+
+### Importing Spotify Playlists
+
+1. Open Spotify in your browser and navigate to a playlist
+2. Copy the playlist URL from the address bar (e.g., `https://open.spotify.com/playlist/3nyQVmP7wT2gmZpR9cACYO`)
+3. Drag the URL from your browser's address bar into the playlist panel
+4. The app will automatically:
+   - Fetch all tracks from the Spotify playlist
+   - Search YouTube for each track using "Song Title - Artist" format
+   - Create a new playlist with the found YouTube videos
+   - Display the original Spotify track information
 
 ### Playing Playlists
 

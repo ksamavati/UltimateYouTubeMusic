@@ -17,10 +17,12 @@ const DroppablePlaylistItem = ({
     data: { type: 'playlist', playlistId: playlist.id }
   });
 
+  const isImportedFromSpotify = playlist.importedFrom === 'spotify';
+
   return (
     <div
       ref={setNodeRef}
-      className={`playlist-item ${isSelected ? 'active' : ''} ${isOver ? 'drag-over' : ''}`}
+      className={`playlist-item ${isSelected ? 'active' : ''} ${isOver ? 'drag-over' : ''} ${isImportedFromSpotify ? 'imported-from-spotify' : ''}`}
       onClick={() => onViewPlaylist(playlist)}
       style={{
         border: isOver ? '2px dashed #667eea' : 'none',
@@ -76,6 +78,12 @@ const DroppablePlaylistItem = ({
                 <div style={{ fontSize: '10px', opacity: 0.7 }}>
                   {video.channel}
                 </div>
+                {video.spotifyTrack && (
+                  <div className="spotify-track-info">
+                    <span className="spotify-icon"></span>
+                    {video.spotifyTrack.artist}
+                  </div>
+                )}
               </div>
               <button
                 onClick={(e) => {
@@ -157,7 +165,7 @@ const PlaylistPanel = ({
         <div className="create-playlist">
           <input
             type="text"
-            placeholder="New playlist name..."
+            placeholder="Spotify/Youtube URL or New Playlist Name"
             value={newPlaylistName}
             onChange={(e) => setNewPlaylistName(e.target.value)}
             onKeyPress={handleKeyPress}
@@ -181,6 +189,20 @@ const PlaylistPanel = ({
             <p style={{ fontSize: '12px', marginTop: '8px' }}>
               Create a playlist to get started!
             </p>
+            <div style={{ 
+              marginTop: '20px', 
+              padding: '16px', 
+              background: 'rgba(102, 126, 234, 0.1)', 
+              borderRadius: '8px',
+              border: '1px solid rgba(102, 126, 234, 0.2)'
+            }}>
+              <p style={{ fontSize: '12px', marginBottom: '8px', fontWeight: '500' }}>
+                💡 Pro Tip: Drag & drop Spotify playlists here!
+              </p>
+              <p style={{ fontSize: '11px', opacity: 0.8 }}>
+                Copy a Spotify playlist URL and drag it from your browser's address bar into this panel.
+              </p>
+            </div>
           </div>
         ) : (
           playlists.map(playlist => (

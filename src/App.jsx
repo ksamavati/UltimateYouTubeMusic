@@ -8,6 +8,7 @@ import PlaylistView from './components/PlaylistView';
 import Player from './components/Player';
 import ApiStatus from './components/ApiStatus';
 import AuthPrompt from './components/AuthPrompt';
+import SpotifyPlaylistDropper from './components/SpotifyPlaylistDropper';
 import { Search, Play, Plus } from 'lucide-react';
 import { searchVideos, isApiKeyConfigured } from './services/youtubeApi';
 import youtubeOAuth from './services/youtubeOAuth';
@@ -66,6 +67,14 @@ function App() {
     };
     
     setPlaylists([...playlists, newPlaylist]);
+  };
+
+  const handleSpotifyPlaylistImported = (importedPlaylist) => {
+    // Add the imported playlist to the list
+    setPlaylists([...playlists, importedPlaylist]);
+    
+    // Optionally select the newly imported playlist
+    setSelectedPlaylist(importedPlaylist);
   };
 
   const addVideoToPlaylist = (playlistId, video) => {
@@ -404,28 +413,30 @@ function App() {
     <DndContext onDragEnd={handleDragEnd}>
       <div className="app">
         <ApiStatus />
-        <PlaylistPanel
-          playlists={playlists}
-          selectedPlaylist={selectedPlaylist}
-          onCreatePlaylist={createPlaylist}
-          onSelectPlaylist={setSelectedPlaylist}
-          onPlayPlaylist={playPlaylist}
-          onViewPlaylist={viewPlaylist}
-          onRemoveVideo={removeVideoFromPlaylist}
-          onAddVideo={addVideoToPlaylist}
-        >
-          {selectedPlaylist && (
-            <Player
-              playlist={selectedPlaylist}
-              currentVideoIndex={currentVideoIndex}
-              isPlaying={isPlaying}
-              onPlayNext={playNextVideo}
-              onPlayPrevious={playPreviousVideo}
-              onStop={() => setIsPlaying(false)}
-              onTogglePlayPause={togglePlayPause}
-            />
-          )}
-        </PlaylistPanel>
+        <SpotifyPlaylistDropper onPlaylistImported={handleSpotifyPlaylistImported}>
+          <PlaylistPanel
+            playlists={playlists}
+            selectedPlaylist={selectedPlaylist}
+            onCreatePlaylist={createPlaylist}
+            onSelectPlaylist={setSelectedPlaylist}
+            onPlayPlaylist={playPlaylist}
+            onViewPlaylist={viewPlaylist}
+            onRemoveVideo={removeVideoFromPlaylist}
+            onAddVideo={addVideoToPlaylist}
+          >
+            {selectedPlaylist && (
+              <Player
+                playlist={selectedPlaylist}
+                currentVideoIndex={currentVideoIndex}
+                isPlaying={isPlaying}
+                onPlayNext={playNextVideo}
+                onPlayPrevious={playPreviousVideo}
+                onStop={() => setIsPlaying(false)}
+                onTogglePlayPause={togglePlayPause}
+              />
+            )}
+          </PlaylistPanel>
+        </SpotifyPlaylistDropper>
         
         <div className="main-content">
           {!viewingPlaylist && (

@@ -206,10 +206,10 @@ body {
 
 .create-playlist input {
   flex: 1;
-  padding: 10px 12px;
+  padding: 5px 6px;
   border: 2px solid #e1e5e9;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 12px;
   outline: none;
 }
 
@@ -1044,4 +1044,54 @@ body {
   .setup-button {
     width: 100%;
   }
+}
+
+/* Spotify Playlist Dropper Styles */
+.spotify-playlist-dropper {
+  position: relative;
+}
+
+.spotify-playlist-dropper.drag-over {
+  transform: scale(1.02);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Imported playlist styles */
+.playlist-item.imported-from-spotify {
+  border-left: 4px solid #1DB954;
+}
+
+.playlist-item.imported-from-spotify .playlist-name::before {
+  content: "🎵 ";
+  margin-right: 4px;
+}
+
+/* Spotify track info styles */
+.spotify-track-info {
+  font-size: 10px;
+  color: #666;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spotify-track-info .spotify-icon {
+  width: 12px;
+  height: 12px;
+  background: #1DB954;
+  border-radius: 50%;
+  display: inline-block;
 }
