@@ -155,7 +155,7 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 				player.destroy();
 			}
 		};
-	}, [currentVideo, apiReady, isPlaying]);
+	}, [currentVideo, apiReady]); // Removed isPlaying from dependencies
 
 	// Handle play/pause
 	useEffect(() => {
@@ -322,6 +322,31 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 							width: "100%",
 							height: "100%",
 						}}
+					/>
+					{/* Invisible overlay to block YouTube interactions */}
+					<div
+					style={{
+						position: "absolute",
+						top: 0,
+						left: 0,
+						width: "100%",
+						height: "100%",
+						backgroundColor: "transparent",
+						zIndex: 10,
+						cursor: "default",
+						pointerEvents: "auto",
+					}}
+					onMouseDown={(e) => e.preventDefault()}
+					onMouseUp={(e) => e.preventDefault()}
+					onClick={(e) => e.preventDefault()}
+					onDoubleClick={(e) => e.preventDefault()}
+					onContextMenu={(e) => e.preventDefault()}
+					onMouseEnter={(e) => e.preventDefault()}
+					onMouseLeave={(e) => e.preventDefault()}
+					onMouseMove={(e) => e.preventDefault()}
+					onMouseOver={(e) => e.preventDefault()}
+					onMouseOut={(e) => e.preventDefault()}
+					onWheel={(e) => e.preventDefault()}
 					/>
 
 					{/* Loading indicator */}
