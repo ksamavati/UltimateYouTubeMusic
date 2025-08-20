@@ -7,7 +7,7 @@ import VideoGrid from './components/VideoGrid';
 import PlaylistView from './components/PlaylistView';
 import Player from './components/Player';
 import ApiStatus from './components/ApiStatus';
-import AuthPrompt from './components/AuthPrompt';
+import ConnectAccounts from './components/ConnectAccounts';
 import SpotifyPlaylistDropper from './components/SpotifyPlaylistDropper';
 import { Search, Play, Plus } from 'lucide-react';
 import { searchVideos, isApiKeyConfigured } from './services/youtubeApi';
@@ -23,8 +23,12 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [connectedAccounts, setConnectedAccounts] = useState({
+    youtube: false,
+    spotify: false,
+    appleMusic: false,
+    amazonMusic: false
+  });
 
   // Load playlists from localStorage on component mount
   useEffect(() => {
@@ -33,29 +37,22 @@ function App() {
       setPlaylists(JSON.parse(savedPlaylists));
     }
     
-    // Check if user is already authenticated
-    checkAuthStatus();
-  }, []);
-
-  // Check authentication status on mount
-  const checkAuthStatus = async () => {
-    try {
-      await youtubeOAuth.initialize();
-      if (youtubeOAuth.isAuthenticated()) {
-        setIsAuthenticated(true);
-      } else {
-        setShowAuthPrompt(true);
-      }
-    } catch (error) {
-      console.error('Error checking auth status:', error);
-      setShowAuthPrompt(true);
+    // Load connected accounts from localStorage
+    const savedConnectedAccounts = localStorage.getItem('connected-accounts');
+    if (savedConnectedAccounts) {
+      setConnectedAccounts(JSON.parse(savedConnectedAccounts));
     }
-  };
+  }, []);
 
   // Save playlists to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem('youtube-playlists', JSON.stringify(playlists));
   }, [playlists]);
+
+  // Save connected accounts to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem('connected-accounts', JSON.stringify(connectedAccounts));
+  }, [connectedAccounts]);
 
   const createPlaylist = (name) => {
     if (!name.trim()) return;
@@ -75,6 +72,30 @@ function App() {
     
     // Optionally select the newly imported playlist
     setSelectedPlaylist(importedPlaylist);
+  };
+
+  const handleAccountsConnected = (serviceId) => {
+    // Update connected accounts state
+    setConnectedAccounts(prev => ({
+      ...prev,
+      [serviceId]: true
+    }));
+  };
+
+  const handleImportConnectedPlaylist = (playlist, service) => {
+    // Create a new playlist from the imported connected playlist
+    const newPlaylist = {
+      id: Date.now().toString(),
+      name: playlist.name,
+      description: playlist.description,
+      videos: [], // This would be populated with actual videos from the service
+      importedFrom: service,
+      originalPlaylistId: playlist.id,
+      originalUrl: playlist.url
+    };
+    
+    setPlaylists([...playlists, newPlaylist]);
+    setSelectedPlaylist(newPlaylist);
   };
 
   const addVideoToPlaylist = (playlistId, video) => {
@@ -200,34 +221,7 @@ function App() {
     setViewingPlaylist(null);
   };
 
-  // Handle successful authentication
-  const handleAuthenticated = async (youtubePlaylists) => {
-    setIsAuthenticated(true);
-    setShowAuthPrompt(false);
-    
-    // Convert YouTube playlists to our format and merge with existing playlists
-    const convertedPlaylists = youtubePlaylists.map(playlist => ({
-      id: playlist.id,
-      name: playlist.name,
-      videos: playlist.videos || [],
-      isYouTubePlaylist: true,
-      youtubeId: playlist.id
-    }));
-    
-    // Merge with existing playlists, avoiding duplicates
-    const existingIds = new Set(playlists.map(p => p.id));
-    const newPlaylists = convertedPlaylists.filter(p => !existingIds.has(p.id));
-    
-    if (newPlaylists.length > 0) {
-      setPlaylists(prev => [...prev, ...newPlaylists]);
-    }
-  };
 
-  // Handle skip authentication
-  const handleSkipAuth = () => {
-    setShowAuthPrompt(false);
-    setIsAuthenticated(true);
-  };
 
   // Handle drag end event
   const handleDragEnd = (event) => {
@@ -397,22 +391,11 @@ function App() {
     }
   };
 
-  // Show auth prompt if not authenticated
-  if (showAuthPrompt) {
-    return (
-      <div className="app">
-        <AuthPrompt
-          onAuthenticated={handleAuthenticated}
-          onSkip={handleSkipAuth}
-        />
-      </div>
-    );
-  }
-
   return (
     <DndContext onDragEnd={handleDragEnd}>
       <div className="app">
         <ApiStatus />
+        <ConnectAccounts onAccountsConnected={handleAccountsConnected} />
         <SpotifyPlaylistDropper onPlaylistImported={handleSpotifyPlaylistImported}>
           <PlaylistPanel
             playlists={playlists}
@@ -423,6 +406,8 @@ function App() {
             onViewPlaylist={viewPlaylist}
             onRemoveVideo={removeVideoFromPlaylist}
             onAddVideo={addVideoToPlaylist}
+            connectedAccounts={connectedAccounts}
+            onImportConnectedPlaylist={handleImportConnectedPlaylist}
           >
             {selectedPlaylist && (
               <Player

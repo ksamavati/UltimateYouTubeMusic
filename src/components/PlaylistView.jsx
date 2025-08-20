@@ -33,9 +33,23 @@ const DraggablePlaylistVideo = ({ video, index, onRemove, playlists, onAddToPlay
         className="playlist-video-thumbnail"
       />
       <div className="playlist-video-info">
-        <h4 className="playlist-video-title">{video.title}</h4>
-        <p className="playlist-video-channel">{video.channel}</p>
-        <p className="playlist-video-duration">{video.duration}</p>
+        {video.spotifyTrack ? (
+          <>
+            <h4 className="playlist-video-title" style={{ color: '#1DB954', marginBottom: '4px' }}>
+              {video.spotifyTrack.name}
+            </h4>
+            <p className="playlist-video-channel" style={{ color: '#1DB954', marginBottom: '4px' }}>
+              {video.spotifyTrack.artist}
+            </p>
+            <p className="playlist-video-duration">{video.spotifyTrack.duration}</p>
+          </>
+        ) : (
+          <>
+            <h4 className="playlist-video-title">{video.title}</h4>
+            <p className="playlist-video-channel">{video.channel}</p>
+            <p className="playlist-video-duration">{video.duration}</p>
+          </>
+        )}
       </div>
       <div className="playlist-video-actions">
         {playlists.length > 1 && (
