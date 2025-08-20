@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Play, Pause, SkipForward, SkipBack, Square, Volume2, VolumeX, ChevronUp, ChevronDown } from "lucide-react";
+import { Play, Pause, SkipForward, SkipBack, Square, ChevronUp, ChevronDown } from "lucide-react";
 
 const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrevious, onStop, onTogglePlayPause }) => {
 	const playerRef = useRef(null);
 	const [player, setPlayer] = useState(null);
-	const [isMuted, setIsMuted] = useState(false);
 	const [apiReady, setApiReady] = useState(false);
 	const [playerReady, setPlayerReady] = useState(false);
 	const [isVideoExpanded, setIsVideoExpanded] = useState(false);
@@ -94,14 +93,16 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 					videoId: currentVideo.videoId,
 					playerVars: {
 						autoplay: isPlaying ? 1 : 0,
-						controls: 1,
-						modestbranding: 1,
-						rel: 0,
-						showinfo: 0,
-						iv_load_policy: 3,
+						controls: 0,           // Changed from 1 to 0 to hide YouTube controls
 						fs: 0,
 						cc_load_policy: 0,
-						mute: isMuted ? 1 : 0,
+						disablekb: 1,          // Added to disable keyboard controls
+						modestbranding: 0,     // Hide YouTube logo completely
+						showinfo: 0,           // Hide video title and info (you already have this)
+						iv_load_policy: 3,     // Hide video annotations (you already have this)
+						color: "white",        // Set player color theme
+						playsinline: 1,        // Prevent fullscreen on mobile
+						origin: window.location.origin, // Security setting
 					},
 					events: {
 						onReady: (event) => {
@@ -154,7 +155,7 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 				player.destroy();
 			}
 		};
-	}, [currentVideo, apiReady, isPlaying, isMuted]);
+	}, [currentVideo, apiReady, isPlaying]);
 
 	// Handle play/pause
 	useEffect(() => {
@@ -195,26 +196,7 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 		return () => clearInterval(interval);
 	}, [player, playerReady, isSeeking]);
 
-	// Handle mute/unmute
-	const toggleMute = () => {
-		if (!player || !playerReady) return;
 
-		try {
-			if (isMuted) {
-				if (typeof player.unMute === "function") {
-					player.unMute();
-					setIsMuted(false);
-				}
-			} else {
-				if (typeof player.mute === "function") {
-					player.mute();
-					setIsMuted(true);
-				}
-			}
-		} catch (error) {
-			console.error("Error toggling mute:", error);
-		}
-	};
 
 	// Handle seeking
 	const handleSeek = (e) => {
@@ -270,14 +252,34 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 
 	return (
 		<div className="mini-player" style={{ padding: "0px" }}>
-			{/* Expand/Collapse Button */}
+			{/* Header with Expand/Collapse Button */}
 			<div
 				style={{
 					display: "flex",
-					justifyContent: "center",
+					justifyContent: "space-between",
+					alignItems: "center",
 					marginBottom: "8px",
-					cursor: "pointer",
+					padding: "0 4px",
 				}}>
+				<div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+					<h3 style={{ fontSize: "12px", fontWeight: "600", color: "#333", margin: "0" }}>
+						Now Playing
+						{isPlaylistUpdating && (
+							<span
+								style={{
+									fontSize: "9px",
+									color: "#007bff",
+									marginLeft: "6px",
+									animation: "pulse 1s infinite",
+								}}>
+								Updating...
+							</span>
+						)}
+					</h3>
+					<span style={{ fontSize: "10px", color: "#666" }}>
+						{safeVideoIndex + 1} of {playlist.videos.length}
+					</span>
+				</div>
 				<button
 					onClick={() => setIsVideoExpanded(!isVideoExpanded)}
 					style={{
@@ -308,9 +310,9 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 				<div
 					style={{
 						position: "relative",
-						borderRadius: "8px",
+						borderRadius: "0px",
 						overflow: "hidden",
-						boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+						// boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
 						width: "100%",
 						aspectRatio: "16/9",
 					}}>
@@ -339,28 +341,6 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 							Loading...
 						</div>
 					)}
-				</div>
-			</div>
-
-			<div className="player-header" style={{ marginBottom: "8px" }}>
-				<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2px" }}>
-					<h3 style={{ fontSize: "12px", fontWeight: "600", color: "#333" }}>
-						Now Playing
-						{isPlaylistUpdating && (
-							<span
-								style={{
-									fontSize: "9px",
-									color: "#007bff",
-									marginLeft: "6px",
-									animation: "pulse 1s infinite",
-								}}>
-								Updating...
-							</span>
-						)}
-					</h3>
-					<span style={{ fontSize: "10px", color: "#666" }}>
-						{safeVideoIndex + 1} of {playlist.videos.length}
-					</span>
 				</div>
 			</div>
 
@@ -453,12 +433,7 @@ const Player = ({ playlist, currentVideoIndex, isPlaying, onPlayNext, onPlayPrev
 				</button>
 			</div>
 
-			{/* Volume Control */}
-			<div style={{ display: "flex", justifyContent: "center" }}>
-				<button onClick={toggleMute} className="mini-control-button" title={isMuted ? "Unmute" : "Mute"} style={{ padding: "4px" }}>
-					{isMuted ? <VolumeX size={12} /> : <Volume2 size={12} />}
-				</button>
-			</div>
+
 		</div>
 	);
 };
