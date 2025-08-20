@@ -15,7 +15,41 @@ const Player = ({
   const [isMuted, setIsMuted] = useState(false);
   const [apiReady, setApiReady] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
-  const currentVideo = playlist.videos[currentVideoIndex];
+  
+  // Ensure currentVideoIndex is within bounds
+  const safeVideoIndex = Math.max(0, Math.min(currentVideoIndex, playlist.videos.length - 1));
+  const currentVideo = playlist.videos[safeVideoIndex];
+
+  // Reset player state when playlist changes significantly
+  useEffect(() => {
+    if (player && typeof player.destroy === 'function') {
+      player.destroy();
+      setPlayer(null);
+      setPlayerReady(false);
+    }
+  }, [playlist.id, playlist.videos.length]);
+
+  // Handle currentVideoIndex changes (e.g., when playlist is reordered)
+  useEffect(() => {
+    // If the current video index changed due to playlist modifications,
+    // we need to reset the player to load the new video
+    if (player && typeof player.destroy === 'function') {
+      player.destroy();
+      setPlayer(null);
+      setPlayerReady(false);
+    }
+  }, [currentVideoIndex]);
+
+  // Track if playlist was recently modified
+  const [isPlaylistUpdating, setIsPlaylistUpdating] = useState(false);
+  
+  useEffect(() => {
+    if (playlist.videos.length > 0) {
+      setIsPlaylistUpdating(true);
+      const timer = setTimeout(() => setIsPlaylistUpdating(false), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [playlist.videos.length, playlist.id]);
 
   // Load YouTube iframe API
   useEffect(() => {
@@ -158,7 +192,26 @@ const Player = ({
   };
 
   if (!currentVideo) {
-    return null;
+    return (
+      <div className="mini-player">
+        <div className="player-header">
+          <h3 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '4px', color: '#333' }}>
+            Now Playing
+          </h3>
+          <p style={{ fontSize: '12px', color: '#666', marginBottom: '8px' }}>
+            No videos in playlist
+          </p>
+        </div>
+        <div style={{ 
+          padding: '20px', 
+          textAlign: 'center', 
+          color: '#666',
+          fontSize: '12px'
+        }}>
+          Add videos to this playlist to start playing
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -166,9 +219,19 @@ const Player = ({
       <div className="player-header">
         <h3 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '4px', color: '#333' }}>
           Now Playing
+          {isPlaylistUpdating && (
+            <span style={{ 
+              fontSize: '10px', 
+              color: '#007bff', 
+              marginLeft: '8px',
+              animation: 'pulse 1s infinite'
+            }}>
+              Updating...
+            </span>
+          )}
         </h3>
         <p style={{ fontSize: '12px', color: '#666', marginBottom: '8px' }}>
-          {currentVideoIndex + 1} of {playlist.videos.length}
+          {safeVideoIndex + 1} of {playlist.videos.length}
         </p>
       </div>
 
@@ -230,7 +293,7 @@ const Player = ({
         <button
           className="mini-control-button"
           onClick={onPlayPrevious}
-          disabled={currentVideoIndex === 0}
+          disabled={safeVideoIndex === 0}
           title="Previous"
         >
           <SkipBack size={14} />
@@ -248,7 +311,7 @@ const Player = ({
         <button
           className="mini-control-button"
           onClick={onPlayNext}
-          disabled={currentVideoIndex === playlist.videos.length - 1}
+          disabled={safeVideoIndex === playlist.videos.length - 1}
           title="Next"
         >
           <SkipForward size={14} />

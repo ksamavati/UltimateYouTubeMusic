@@ -1,6 +1,8 @@
 // YouTube Data API v3 service
 // You'll need to get an API key from: https://console.cloud.google.com/apis/credentials
 
+import { searchTracks } from './spotifyApi.js';
+
 const API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY || 'YOUR_API_KEY_HERE';
 const BASE_URL = 'https://www.googleapis.com/youtube/v3';
 
@@ -60,16 +62,27 @@ export const searchVideos = async (query, maxResults = 20) => {
     const videoData = await videoResponse.json();
     
     // Combine search results with detailed video information
-    const videos = videoData.items.map(item => ({
-      id: item.id,
-      title: item.snippet.title,
-      channel: item.snippet.channelTitle,
-      duration: formatDuration(item.contentDetails.duration),
-      thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
-      videoId: item.id,
-      publishedAt: item.snippet.publishedAt,
-      viewCount: item.statistics?.viewCount || '0',
-      description: item.snippet.description
+    const videos = await Promise.all(videoData.items.map(async (item) => {
+      // Try to find Spotify track for this video title
+      let spotifyTrack = null;
+      try {
+        spotifyTrack = await searchTracks(item.snippet.title);
+      } catch (error) {
+        console.warn(`Failed to find Spotify track for "${item.snippet.title}":`, error);
+      }
+
+      return {
+        id: item.id,
+        title: item.snippet.title,
+        channel: item.snippet.channelTitle,
+        duration: formatDuration(item.contentDetails.duration),
+        thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
+        videoId: item.id,
+        publishedAt: item.snippet.publishedAt,
+        viewCount: item.statistics?.viewCount || '0',
+        description: item.snippet.description,
+        spotifyTrack: spotifyTrack
+      };
     }));
 
     return videos;

@@ -1,22 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { DndContext } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import PlaylistPanel from './components/PlaylistPanel';
 import SearchBox from './components/SearchBox';
 import VideoGrid from './components/VideoGrid';
+import PlaylistView from './components/PlaylistView';
 import Player from './components/Player';
 import ApiStatus from './components/ApiStatus';
+import AuthPrompt from './components/AuthPrompt';
 import { Search, Play, Plus } from 'lucide-react';
 import { searchVideos, isApiKeyConfigured } from './services/youtubeApi';
+import youtubeOAuth from './services/youtubeOAuth';
 
 function App() {
   const [playlists, setPlaylists] = useState([]);
   const [selectedPlaylist, setSelectedPlaylist] = useState(null);
+  const [viewingPlaylist, setViewingPlaylist] = useState(null);
   const [searchResults, setSearchResults] = useState([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   // Load playlists from localStorage on component mount
   useEffect(() => {
@@ -24,7 +31,25 @@ function App() {
     if (savedPlaylists) {
       setPlaylists(JSON.parse(savedPlaylists));
     }
+    
+    // Check if user is already authenticated
+    checkAuthStatus();
   }, []);
+
+  // Check authentication status on mount
+  const checkAuthStatus = async () => {
+    try {
+      await youtubeOAuth.initialize();
+      if (youtubeOAuth.isAuthenticated()) {
+        setIsAuthenticated(true);
+      } else {
+        setShowAuthPrompt(true);
+      }
+    } catch (error) {
+      console.error('Error checking auth status:', error);
+      setShowAuthPrompt(true);
+    }
+  };
 
   // Save playlists to localStorage whenever they change
   useEffect(() => {
@@ -53,6 +78,20 @@ function App() {
       }
       return playlist;
     }));
+
+    // If this playlist is currently playing, update the selected playlist
+    if (selectedPlaylist && selectedPlaylist.id === playlistId) {
+      setSelectedPlaylist(prev => ({
+        ...prev,
+        videos: [...prev.videos, video]
+      }));
+      
+      // If the playlist was empty and we're not playing, start playing
+      if (selectedPlaylist.videos.length === 0 && !isPlaying) {
+        setCurrentVideoIndex(0);
+        setIsPlaying(true);
+      }
+    }
   };
 
   const removeVideoFromPlaylist = (playlistId, videoId) => {
@@ -65,6 +104,120 @@ function App() {
       }
       return playlist;
     }));
+    
+    // Also update viewing playlist if it's the same
+    if (viewingPlaylist && viewingPlaylist.id === playlistId) {
+      setViewingPlaylist(prev => ({
+        ...prev,
+        videos: prev.videos.filter(video => video.id !== videoId)
+      }));
+    }
+
+    // If this playlist is currently playing, update the selected playlist and adjust current video index
+    if (selectedPlaylist && selectedPlaylist.id === playlistId) {
+      const updatedPlaylist = {
+        ...selectedPlaylist,
+        videos: selectedPlaylist.videos.filter(video => video.id !== videoId)
+      };
+      setSelectedPlaylist(updatedPlaylist);
+      
+      // Adjust current video index if the removed video was before or at the current index
+      const removedVideoIndex = selectedPlaylist.videos.findIndex(video => video.id === videoId);
+      if (removedVideoIndex !== -1) {
+        if (removedVideoIndex < currentVideoIndex) {
+          // If we removed a video before the current one, shift the index back
+          setCurrentVideoIndex(Math.max(0, currentVideoIndex - 1));
+        } else if (removedVideoIndex === currentVideoIndex) {
+          // If we removed the currently playing video, move to the next one or stop
+          if (currentVideoIndex >= updatedPlaylist.videos.length) {
+            // If we're at the end, go to the last video or stop if empty
+            if (updatedPlaylist.videos.length > 0) {
+              setCurrentVideoIndex(updatedPlaylist.videos.length - 1);
+            } else {
+              setIsPlaying(false);
+              setCurrentVideoIndex(0);
+            }
+          }
+          // If we're not at the end, stay at the same index (next video will be there)
+        }
+      }
+      
+      // If playlist becomes empty, stop playing
+      if (updatedPlaylist.videos.length === 0) {
+        setIsPlaying(false);
+        setCurrentVideoIndex(0);
+      }
+    }
+  };
+
+  const reorderPlaylistVideos = (sourceIndex, targetIndex) => {
+    const newVideos = [...viewingPlaylist.videos];
+    const [movedVideo] = newVideos.splice(sourceIndex, 1);
+    newVideos.splice(targetIndex, 0, movedVideo);
+    
+    const updatedPlaylist = { ...viewingPlaylist, videos: newVideos };
+    setViewingPlaylist(updatedPlaylist);
+    
+    // Also update the main playlists state
+    setPlaylists(playlists.map(playlist => 
+      playlist.id === viewingPlaylist.id ? updatedPlaylist : playlist
+    ));
+
+    // If this playlist is currently playing, update the selected playlist and adjust current video index
+    if (selectedPlaylist && selectedPlaylist.id === viewingPlaylist.id) {
+      setSelectedPlaylist(updatedPlaylist);
+      
+      // Adjust current video index if the currently playing video was moved
+      // Find the video that was at the current index before reordering
+      const currentVideoId = selectedPlaylist.videos[currentVideoIndex]?.id;
+      if (currentVideoId) {
+        // Find the new index of the current video after reordering
+        const newIndex = updatedPlaylist.videos.findIndex(video => video.id === currentVideoId);
+        if (newIndex !== -1) {
+          setCurrentVideoIndex(newIndex);
+        } else {
+          // If the current video was somehow removed, reset to 0
+          setCurrentVideoIndex(0);
+        }
+      }
+    }
+  };
+
+  const viewPlaylist = (playlist) => {
+    setViewingPlaylist(playlist);
+  };
+
+  const backToSearch = () => {
+    setViewingPlaylist(null);
+  };
+
+  // Handle successful authentication
+  const handleAuthenticated = async (youtubePlaylists) => {
+    setIsAuthenticated(true);
+    setShowAuthPrompt(false);
+    
+    // Convert YouTube playlists to our format and merge with existing playlists
+    const convertedPlaylists = youtubePlaylists.map(playlist => ({
+      id: playlist.id,
+      name: playlist.name,
+      videos: playlist.videos || [],
+      isYouTubePlaylist: true,
+      youtubeId: playlist.id
+    }));
+    
+    // Merge with existing playlists, avoiding duplicates
+    const existingIds = new Set(playlists.map(p => p.id));
+    const newPlaylists = convertedPlaylists.filter(p => !existingIds.has(p.id));
+    
+    if (newPlaylists.length > 0) {
+      setPlaylists(prev => [...prev, ...newPlaylists]);
+    }
+  };
+
+  // Handle skip authentication
+  const handleSkipAuth = () => {
+    setShowAuthPrompt(false);
+    setIsAuthenticated(true);
   };
 
   // Handle drag end event
@@ -73,7 +226,7 @@ function App() {
     
     if (!over) return;
     
-    // Check if we're dropping a video onto a playlist
+    // Check if we're dropping a video from search results onto a playlist
     if (active.id.startsWith('video-') && over.id.startsWith('playlist-')) {
       const videoId = active.id.replace('video-', '');
       const playlistId = over.id.replace('playlist-', '');
@@ -82,6 +235,35 @@ function App() {
       const video = searchResults.find(v => v.id === videoId);
       if (video) {
         addVideoToPlaylist(playlistId, video);
+      }
+    }
+    
+    // Check if we're dropping a playlist video onto another playlist (copy)
+    if (active.id.startsWith('playlist-video-') && over.id.startsWith('playlist-')) {
+      const [videoId, index] = active.id.replace('playlist-video-', '').split('-');
+      const playlistId = over.id.replace('playlist-', '');
+      
+      // Find the video in the viewing playlist
+      if (viewingPlaylist) {
+        const video = viewingPlaylist.videos.find(v => v.id === videoId);
+        if (video) {
+          addVideoToPlaylist(playlistId, video);
+        }
+      }
+    }
+    
+    // Check if we're reordering videos within the same playlist
+    if (active.id.startsWith('playlist-video-') && over.id.startsWith('playlist-video-')) {
+      const [activeVideoId, activeIndex] = active.id.replace('playlist-video-', '').split('-');
+      const [overVideoId, overIndex] = over.id.replace('playlist-video-', '').split('-');
+      
+      if (viewingPlaylist && activeVideoId !== overVideoId) {
+        const sourceIndex = parseInt(activeIndex);
+        const targetIndex = parseInt(overIndex);
+        
+        if (sourceIndex !== targetIndex) {
+          reorderPlaylistVideos(sourceIndex, targetIndex);
+        }
       }
     }
   };
@@ -206,6 +388,18 @@ function App() {
     }
   };
 
+  // Show auth prompt if not authenticated
+  if (showAuthPrompt) {
+    return (
+      <div className="app">
+        <AuthPrompt
+          onAuthenticated={handleAuthenticated}
+          onSkip={handleSkipAuth}
+        />
+      </div>
+    );
+  }
+
   return (
     <DndContext onDragEnd={handleDragEnd}>
       <div className="app">
@@ -216,6 +410,7 @@ function App() {
           onCreatePlaylist={createPlaylist}
           onSelectPlaylist={setSelectedPlaylist}
           onPlayPlaylist={playPlaylist}
+          onViewPlaylist={viewPlaylist}
           onRemoveVideo={removeVideoFromPlaylist}
           onAddVideo={addVideoToPlaylist}
         >
@@ -233,26 +428,41 @@ function App() {
         </PlaylistPanel>
         
         <div className="main-content">
-          <SearchBox
-            searchQuery={searchQuery}
-            onSearchQueryChange={setSearchQuery}
-            onSearch={handleSearchVideos}
-            isLoading={isLoading}
-          />
-          
-          <div className="search-results">
-            {error && <div className="error">{error}</div>}
-            
-            {isLoading ? (
-              <div className="loading">Searching for videos...</div>
-            ) : (
-              <VideoGrid
-                videos={searchResults}
-                playlists={playlists}
-                onAddToPlaylist={addVideoToPlaylist}
+          {!viewingPlaylist && (
+            <>
+              <SearchBox
+                searchQuery={searchQuery}
+                onSearchQueryChange={setSearchQuery}
+                onSearch={handleSearchVideos}
+                isLoading={isLoading}
               />
-            )}
-          </div>
+              
+              <div className="search-results">
+                {error && <div className="error">{error}</div>}
+                
+                {isLoading ? (
+                  <div className="loading">Searching for videos...</div>
+                ) : (
+                  <VideoGrid
+                    videos={searchResults}
+                    playlists={playlists}
+                    onAddToPlaylist={addVideoToPlaylist}
+                  />
+                )}
+              </div>
+            </>
+          )}
+          
+          {viewingPlaylist && (
+            <PlaylistView
+              playlist={viewingPlaylist}
+              onBack={backToSearch}
+              onRemoveVideo={(videoId) => removeVideoFromPlaylist(viewingPlaylist.id, videoId)}
+              onReorderVideos={reorderPlaylistVideos}
+              onAddToPlaylist={addVideoToPlaylist}
+              playlists={playlists}
+            />
+          )}
         </div>
       </div>
     </DndContext>

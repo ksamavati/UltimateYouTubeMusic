@@ -1,0 +1,100 @@
+{
+	"info": {
+	  "name": "Spotify API Test",
+	  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+	  {
+		"name": "Get Access Token",
+		"request": {
+		  "method": "POST",
+		  "header": [
+			{
+			  "key": "Content-Type",
+			  "value": "application/x-www-form-urlencoded"
+			},
+			{
+			  "key": "Authorization",
+			  "value": "Basic {{encoded_credentials}}"
+			}
+		  ],
+		  "body": {
+			"mode": "urlencoded",
+			"urlencoded": [
+			  {
+				"key": "grant_type",
+				"value": "client_credentials"
+			  }
+			]
+		  },
+		  "url": {
+			"raw": "https://accounts.spotify.com/api/token",
+			"protocol": "https",
+			"host": ["accounts", "spotify", "com"],
+			"path": ["api", "token"]
+		  },
+		  "event": [
+			{
+			  "listen": "pre-request",
+			  "script": {
+				"exec": [
+				  "const clientId = \"YOUR_ACTUAL_CLIENT_ID\";",
+				  "const clientSecret = \"YOUR_ACTUAL_CLIENT_SECRET\";",
+				  "const credentials = clientId + \":\" + clientSecret;",
+				  "const encodedCredentials = btoa(credentials);",
+				  "",
+				  "pm.environment.set(\"encoded_credentials\", encodedCredentials);"
+				]
+			  }
+			},
+			{
+			  "listen": "test",
+			  "script": {
+				"exec": [
+				  "pm.collectionVariables.set(\"access_token\", pm.response.json().access_token);"
+				]
+			  }
+			}
+		  ]
+		}
+	  },
+	  {
+		"name": "Search Tracks",
+		"request": {
+		  "method": "GET",
+		  "header": [
+			{
+			  "key": "Authorization",
+			  "value": "Bearer {{access_token}}"
+			}
+		  ],
+		  "url": {
+			"raw": "https://api.spotify.com/v1/search?q=Katy%20Perry%20-%20Firework%20(Official%20Music%20Video)&type=track&limit=1",
+			"protocol": "https",
+			"host": ["api", "spotify", "com"],
+			"path": ["v1", "search"],
+			"query": [
+			  {
+				"key": "q",
+				"value": "Katy Perry - Firework (Official Music Video)"
+			  },
+			  {
+				"key": "type",
+				"value": "track"
+			  },
+			  {
+				"key": "limit",
+				"value": "1"
+			  }
+			]
+		  }
+		}
+	  }
+	],
+	"variable": [
+	  {
+		"key": "access_token",
+		"value": ""
+	  }
+	]
+  }

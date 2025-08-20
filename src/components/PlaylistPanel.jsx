@@ -8,6 +8,7 @@ const DroppablePlaylistItem = ({
   isSelected, 
   onSelect, 
   onPlay, 
+  onViewPlaylist,
   onRemoveVideo,
   onAddVideo 
 }) => {
@@ -20,7 +21,7 @@ const DroppablePlaylistItem = ({
     <div
       ref={setNodeRef}
       className={`playlist-item ${isSelected ? 'active' : ''} ${isOver ? 'drag-over' : ''}`}
-      onClick={() => onSelect(playlist)}
+      onClick={() => onViewPlaylist(playlist)}
       style={{
         border: isOver ? '2px dashed #667eea' : 'none',
         background: isOver ? 'rgba(102, 126, 234, 0.1)' : undefined
@@ -125,6 +126,7 @@ const PlaylistPanel = ({
   onCreatePlaylist,
   onSelectPlaylist,
   onPlayPlaylist,
+  onViewPlaylist,
   onRemoveVideo,
   onAddVideo,
   children // This will be the mini player
@@ -188,6 +190,7 @@ const PlaylistPanel = ({
               isSelected={selectedPlaylist?.id === playlist.id}
               onSelect={onSelectPlaylist}
               onPlay={onPlayPlaylist}
+              onViewPlaylist={onViewPlaylist}
               onRemoveVideo={onRemoveVideo}
               onAddVideo={onAddVideo}
             />

@@ -6,11 +6,14 @@ A modern web application for organizing YouTube videos into playlists with drag 
 
 - 🎵 **Create Custom Playlists** - Organize your favorite videos into personalized playlists
 - 🔍 **Video Search** - Search for YouTube videos with a clean, intuitive interface
+- 🎵 **Spotify Integration** - Automatically find song titles and artists for YouTube videos
 - 📋 **Easy Add** - Add videos to playlists using the dropdown menu on each video card
+- 🔐 **YouTube Integration** - Import your existing YouTube playlists automatically
 - 📱 **Responsive Design** - Works seamlessly on desktop and mobile devices
 - 💾 **Local Storage** - Your playlists are automatically saved in your browser
 - 🎮 **Sequential Playback** - Play videos in your playlists one after another
 - 🎨 **Modern UI** - Beautiful, modern interface with smooth animations
+- 🔄 **Drag & Drop** - Reorder videos within playlists and copy between playlists
 
 ## Getting Started
 
@@ -33,33 +36,69 @@ cd UltimateYouTubeMusic
 npm install
 ```
 
-3. **Configure YouTube API (Optional but Recommended):**
+3. **Configure YouTube API and OAuth (Recommended):**
    
-   The app works with demo data by default, but for real YouTube search functionality:
+   The app works with demo data by default, but for full functionality with YouTube integration:
    
-   a. Get a YouTube Data API v3 key:
+   a. Set up Google Cloud Project:
    - Go to [Google Cloud Console](https://console.cloud.google.com/)
    - Create a new project or select an existing one
    - Enable the YouTube Data API v3
-   - Go to Credentials and create an API key
+   
+   b. Create OAuth 2.0 Credentials:
+   - Go to Credentials in the Google Cloud Console
+   - Click "Create Credentials" → "OAuth 2.0 Client IDs"
+   - Choose "Web application" as the application type
+   - Add your domain to "Authorized JavaScript origins" (e.g., `http://localhost:3000` for development)
+   - Add your domain to "Authorized redirect URIs" (e.g., `http://localhost:3000` for development)
+   - Copy the Client ID
+   
+   c. Create API Key (Optional, for search functionality):
+   - In the same Credentials section, click "Create Credentials" → "API Key"
    - Copy the API key
    
-   b. Create a `.env` file in the project root:
+   d. Create a `.env` file in the project root:
    ```bash
    cp env.example .env
    ```
    
-   c. Add your API key to the `.env` file:
+   e. Add your credentials to the `.env` file:
    ```
    VITE_YOUTUBE_API_KEY=your_actual_api_key_here
+   VITE_GOOGLE_CLIENT_ID=your_actual_oauth_client_id_here
    ```
 
-4. Start the development server:
+4. **Configure Spotify API (Optional, for song title detection):**
+   
+   The app can automatically find song titles and artists for YouTube videos using Spotify's search:
+   
+   a. Go to [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+   b. Create a new app
+   c. Copy the Client ID and Client Secret
+   d. Add these to your `.env` file:
+   ```
+   VITE_SPOTIFY_CLIENT_ID=your_spotify_client_id_here
+   VITE_SPOTIFY_CLIENT_SECRET=your_spotify_client_secret_here
+   ```
+
+5. Start the development server:
 ```bash
 npm run dev
 ```
 
 5. Open your browser and navigate to `http://localhost:3000`
+
+## How the Spotify Integration Works
+
+When you search for YouTube videos, the app automatically:
+
+1. **Fetches YouTube search results** using the YouTube Data API
+2. **Searches Spotify** for each video title to find matching songs
+3. **Displays song information** (title and artist) prominently in green
+4. **Shows original video details** in small print at the bottom
+5. **Falls back gracefully** to original video titles if Spotify search fails
+
+This makes it easy to identify music videos and see the actual song information rather than just video titles.
 
 ## How to Use
 
@@ -113,6 +152,9 @@ src/
 │   ├── SearchBox.jsx        # Search functionality
 │   ├── VideoGrid.jsx        # Search results display
 │   └── Player.jsx          # Video player component
+├── services/
+│   ├── youtubeApi.js        # YouTube Data API integration
+│   └── spotifyApi.js        # Spotify Web API integration
 ├── App.jsx                  # Main application component
 ├── main.jsx                # Application entry point
 └── index.css               # Global styles
@@ -121,7 +163,8 @@ src/
 ### Key Features Implementation
 
 - **Real YouTube Search**: Integrated with YouTube Data API v3 for actual video search
-- **Fallback Mode**: Works with demo data when API key is not configured
+- **Spotify Integration**: Automatically finds song titles and artists for YouTube videos
+- **Fallback Mode**: Works with demo data when API keys are not configured
 - **Easy Video Addition**: Dropdown menus on video cards for quick playlist addition
 - **Local Storage**: Playlists are automatically saved and restored using browser localStorage
 - **Responsive Design**: CSS Grid and Flexbox for responsive layouts
@@ -146,9 +189,9 @@ src/
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## YouTube API Usage
+## API Usage
 
-### API Quotas and Limits
+### YouTube Data API v3
 
 The YouTube Data API v3 has daily quotas and rate limits:
 
@@ -156,17 +199,25 @@ The YouTube Data API v3 has daily quotas and rate limits:
 - **Search Request**: 100 units
 - **Video Details Request**: 1 unit per video
 
+### Spotify Web API
+
+The Spotify Web API uses Client Credentials flow for authentication:
+
+- **Rate Limits**: 25 requests per second
+- **Authentication**: Automatic token refresh
+- **Usage**: Free for development and personal use
+
 ### Cost Considerations
 
-- The free tier is sufficient for personal use and development
-- For production apps, consider upgrading to a paid plan
-- Monitor your usage in the Google Cloud Console
+- Both APIs offer free tiers sufficient for personal use and development
+- For production apps, consider upgrading to paid plans
+- Monitor your usage in the respective developer dashboards
 
 ### Best Practices
 
 - Cache search results when possible
 - Implement proper error handling for quota limits
-- Use the API responsibly and follow YouTube's terms of service
+- Use the APIs responsibly and follow their terms of service
 
 ## License
 
